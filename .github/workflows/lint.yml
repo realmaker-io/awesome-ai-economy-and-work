@@ -1,0 +1,47 @@
+name: Lint
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  markdown-and-links:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate structure, uniqueness, and URL formatting
+        run: |
+          python3 - << 'PY'
+          import re
+          from pathlib import Path
+
+          readme = Path("README.md").read_text(encoding="utf-8")
+          contrib = Path("CONTRIBUTING.md").read_text(encoding="utf-8")
+          license_txt = Path("LICENSE").read_text(encoding="utf-8")
+
+          assert "Attribution 4.0 International" in license_txt
+          assert "mistook monetization for an economy" in readme
+
+          required_headings = [
+              "1. AI Economy & Distribution Gap",
+              "2. Market Networks & Assurance Contracts",
+              "3. Agentic Commerce",
+              "4. Practitioner Economics Across the Universal Vocation Spectrum",
+              "5. Open Tools, Standards & Benchmarks",
+          ]
+          for heading in required_headings:
+              assert heading in readme, f"Missing section: {heading}"
+
+          urls = re.findall(r"https?://[^\s)>]+", readme)
+          assert len(urls) >= 35, f"Expected curated primary sources, found only {len(urls)}"
+          dups = {u for u in urls if urls.count(u) > 1}
+          assert not dups, f"Duplicate URLs in README: {dups}"
+          assert len(contrib.splitlines()) >= 15
+          print(f"Validated {len(urls)} unique primary-source URLs across 5 sections.")
+          PY
